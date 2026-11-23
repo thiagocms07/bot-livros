@@ -11,7 +11,6 @@ from time import sleep
 
 class Bot:
     __instante = None
-    __driver = None
     __tempoEspera = 3
 
     def __new__(cls, *args, **kargs):
@@ -20,6 +19,9 @@ class Bot:
         return cls.__instante
 
     def __init__(self, categoria: str, quantLivros: int) -> None:
+        if hasattr(self, "categoria"):
+            return
+
         self.categoria = categoria
         self.quantLivros = quantLivros
 
@@ -74,9 +76,25 @@ class Bot:
         else:
             raise ValueError("Não existe essa categoria! Tente Novamente.")
         sleep(self.__tempoEspera)
-    
+
+    def acessarTodosResultados(self) -> None:
+        if self.__driver.title.lower() != f"livros de {self.categoria} | amazon.com.br":
+            raise Exception(
+                "Esse método não funciona nessa página! Verifique o que houve."
+            )
+
+        self.__driver.find_element(By.ID, "apb-desktop-browse-search-see-all").click()
+        formatoElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
+            EC.visibility_of_element_located((By.ID, "p_n_feature_browse-bin"))
+        )
+        formatoElemento.find_elements(By.TAG_NAME, "a")[1].click()
+        
+        sleep(self.__tempoEspera)
+    def acessarLivro(self) -> None:
+        pass
 
 if __name__ == "__main__":
-    bot = Bot("romance", 10)
+    bot = Bot("romance", 20)
     bot.navegarPorCategoria()
+    bot.acessarTodosResultados()
     # bot.retornarInicio()
