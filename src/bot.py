@@ -11,7 +11,7 @@ from time import sleep
 
 class Bot:
     __instante = None
-    __tempoEspera = 3
+    __tempoEspera = 5
 
     def __new__(cls, *args, **kargs):
         if cls.__instante is None:
@@ -58,6 +58,10 @@ class Bot:
         self.__driver.get("https://www.amazon.com.br/amz-books/store?")
         sleep(self.__tempoEspera)
 
+    def retornarPaginaAnterior(self) -> None:
+        self.__driver.back()
+        sleep(self.__tempoEspera)
+
     def navegarPorCategoria(self) -> None:
         subNavegacaoElemento = self.__driver.find_element(By.ID, "nav-subnav")
         categoriaElemento = subNavegacaoElemento.find_elements(By.TAG_NAME, "a")[1]
@@ -90,12 +94,56 @@ class Bot:
         secaoElemento.find_elements(By.TAG_NAME, "a")[1].click()
         sleep(self.__tempoEspera)
 
-    def acessarLivro(self) -> None:
-        ...
-        
+    def acessarLivro(self, indice: int) -> None:
+        livroElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
+            EC.visibility_of_all_elements_located(
+                (
+                    By.CLASS_NAME,
+                    "sg-col-4-of-4.sg-col-20-of-24.s-result-item.s-asin.sg-col-16-of-20.sg-col.sg-col-12-of-12.s-widget-spacing-small.sg-col-8-of-8.sg-col-12-of-16",
+                )
+            )
+        )[indice]
+        livroElemento.find_elements(By.TAG_NAME, "a")[0].click()
+        sleep(self.__tempoEspera)
+
+    def acessarProximaSecao(self) -> None:
+        paginacaoElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
+            EC.visibility_of_element_located((By.CLASS_NAME, "s-pagination-strip"))
+        )
+        botaoElemento = paginacaoElemento.find_elements(
+            By.CLASS_NAME, "s-list-item-margin-right-adjustment"
+        )[-1]
+        botaoElemento.click()
+        sleep(self.__tempoEspera)
+
+    def coletarInformacoes(self) -> dict:
+        livro = {}
+        textoDescricao = ""
+
+        livro["titulo"] = self.__driver.find_element(By.ID, "productTitle").text
+         
+        autorElemento = self.__driver.find_element(By.CLASS_NAME, 'author.notFaded')
+        livro["autor"] = autorElemento.find_element(By.TAG_NAME, 'a').text
+        descricaoElemento = self.__driver.find_element(
+            By.CLASS_NAME, "a-expander-content.a-expander-partial-collapse-content"
+        )
+        if (len(descricaoElemento.find_elements(By.TAG_NAME, "span"))) > 1:
+            for indice, paragrafoElemento in enumerate(
+                descricaoElemento.find_elements(By.TAG_NAME, "span")
+            ):
+                texto = paragrafoElemento.text
+                texto += texto + ("" if indice == 0 else "\r\n\r\n")
+                textoDescricao += texto
+        else:
+            textoDescricao = descricaoElemento.find_element(By.TAG_NAME, "span").text
+        livro['descricao'] = textoDescricao
+        livro['']
 
 if __name__ == "__main__":
     bot = Bot("romance", 20)
     bot.navegarPorCategoria()
     bot.acessarTodosResultados()
+    bot.acessarLivro(1)
+    livro = bot.coletarInformacoes()
+    print("Deu tudo certo")
     # bot.retornarInicio()
