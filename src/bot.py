@@ -84,14 +84,15 @@ class Bot:
             )
 
         self.__driver.find_element(By.ID, "apb-desktop-browse-search-see-all").click()
-        formatoElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
+        secaoElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
             EC.visibility_of_element_located((By.ID, "p_n_feature_browse-bin"))
         )
-        formatoElemento.find_elements(By.TAG_NAME, "a")[1].click()
-        
+        secaoElemento.find_elements(By.TAG_NAME, "a")[1].click()
         sleep(self.__tempoEspera)
+
     def acessarLivro(self) -> None:
-        pass
+        ...
+        
 
 if __name__ == "__main__":
     bot = Bot("romance", 20)
