@@ -23,7 +23,6 @@ def exibirAlternativas(*alternativas: str) -> None:
         )
     deinit()
 
-
 def limparTerminal() -> None:
     comando = "cls" if system().lower() == "windows" else "clear"
     subprocess.run(comando, shell=True)

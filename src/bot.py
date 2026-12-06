@@ -8,7 +8,7 @@ from time import sleep
 from pprint import pprint
 from requests import get
 from string import digits, ascii_letters
-from utils import gerarStringRandomica
+from .utils import gerarStringRandomica
 
 
 class Bot:
@@ -27,12 +27,12 @@ class Bot:
 
         self.categoria = categoria
         self.ligarBot()
-    
+
     def ligarBot(self) -> None:
         opcoes = ["--start-maximized", "--lang=pt-BR", "--incognito"]
         self.__driver: Chrome = self.__configurarDriver(*opcoes)
         self.__driver.get(self.__url)
-    
+
     def __configurarDriver(self, *opcoes: str) -> Chrome:
         verificarOpcoes = lambda x: (
             str(x).startswith("--") and isinstance(x, str) and x != ""
@@ -110,6 +110,18 @@ class Bot:
         livroElemento.find_elements(By.TAG_NAME, "a")[0].click()
         sleep(self.__tempoEspera)
 
+    def contarQuantosLivros(self) -> int:
+        return len(
+            livroElemento=WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
+                EC.visibility_of_all_elements_located(
+                    (
+                        By.CLASS_NAME,
+                        "sg-col-4-of-4.sg-col-20-of-24.s-result-item.s-asin.sg-col-16-of-20.sg-col.sg-col-12-of-12.s-widget-spacing-small.sg-col-8-of-8.sg-col-12-of-16",
+                    )
+                )
+            )
+        )
+
     def acessarProximaSecao(self) -> None:
         paginacaoElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
             EC.visibility_of_element_located((By.CLASS_NAME, "s-pagination-strip"))
@@ -185,9 +197,10 @@ class Bot:
             return caminhoImagem
         else:
             raise ValueError("Aconteceu alguma coisa de errado. Tente Novamente!")
-        
+
     def desligarBot(self) -> None:
-        self.__driver.quit()
+        self.__driver.close()
+
 
 if __name__ == "__main__":
     bot = Bot("romance")
