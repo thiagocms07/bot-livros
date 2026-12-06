@@ -1,35 +1,39 @@
 from selenium.webdriver import Chrome, ChromeService, ChromeOptions
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import NoSuchElementException, TimeoutException
-from os import getcwd
+from os import getcwd, mkdir, path
 from time import sleep
+from pprint import pprint
+from requests import get
+from string import digits, ascii_letters
+from utils import gerarStringRandomica
 
 
 class Bot:
     __instante = None
-    __tempoEspera = 5
+    __tempoEspera = 7
+    __url = "https://www.amazon.com.br/amz-books/store"
 
     def __new__(cls, *args, **kargs):
         if cls.__instante is None:
             cls.__instante = super().__new__(cls)
         return cls.__instante
 
-    def __init__(self, categoria: str, quantLivros: int) -> None:
+    def __init__(self, categoria: str) -> None:
         if hasattr(self, "categoria"):
             return
 
         self.categoria = categoria
-        self.quantLivros = quantLivros
-
+        self.ligarBot()
+    
+    def ligarBot(self) -> None:
         opcoes = ["--start-maximized", "--lang=pt-BR", "--incognito"]
         self.__driver: Chrome = self.__configurarDriver(*opcoes)
-        self.__driver.get("https://www.amazon.com.br/amz-books/store?")
-
-    def __configurarDriver(*opcoes: str) -> Chrome:
+        self.__driver.get(self.__url)
+    
+    def __configurarDriver(self, *opcoes: str) -> Chrome:
         verificarOpcoes = lambda x: (
             str(x).startswith("--") and isinstance(x, str) and x != ""
         )
@@ -67,7 +71,7 @@ class Bot:
         categoriaElemento = subNavegacaoElemento.find_elements(By.TAG_NAME, "a")[1]
         ActionChains(self.__driver).move_to_element(categoriaElemento).perform()
         caixaElemento = WebDriverWait(self.__driver, self.__tempoEspera * 2).until(
-            EC.visibility_of_element_located(
+            EC.presence_of_element_located(
                 (By.ID, "nav-flyout-lt:subnav-flyout-index-1")
             )
         )
@@ -117,33 +121,82 @@ class Bot:
         sleep(self.__tempoEspera)
 
     def coletarInformacoes(self) -> dict:
-        livro = {}
+        livro = {
+            "titulo": "",
+            "autor": "",
+            "descricao": "",
+            "detalhes": {},
+            "caminhoImagem": "",
+        }
         textoDescricao = ""
 
-        livro["titulo"] = self.__driver.find_element(By.ID, "productTitle").text
-         
-        autorElemento = self.__driver.find_element(By.CLASS_NAME, 'author.notFaded')
-        livro["autor"] = autorElemento.find_element(By.TAG_NAME, 'a').text
+        livro["titulo"] = self.__driver.find_element(By.ID, "productTitle").text.strip()
+        autorElemento = self.__driver.find_element(By.CLASS_NAME, "author.notFaded")
+        livro["autor"] = autorElemento.find_element(By.TAG_NAME, "a").text.strip()
         descricaoElemento = self.__driver.find_element(
-            By.CLASS_NAME, "a-expander-content.a-expander-partial-collapse-content"
+            By.ID, "bookDescription_feature_div"
         )
-        if (len(descricaoElemento.find_elements(By.TAG_NAME, "span"))) > 1:
-            for indice, paragrafoElemento in enumerate(
-                descricaoElemento.find_elements(By.TAG_NAME, "span")
-            ):
-                texto = paragrafoElemento.text
-                texto += texto + ("" if indice == 0 else "\r\n\r\n")
+        descricaoSubelementos = descricaoElemento.find_elements(By.TAG_NAME, "span")
+        if (len(descricaoSubelementos)) > 1:
+            for paragrafoElemento in descricaoSubelementos:
+                texto = paragrafoElemento.text.strip()
+                if "a-text-bold" in paragrafoElemento.get_attribute("class"):
+                    livro["sinopse"] = texto
+                    continue
+                if "Leia mais" in texto:
+                    continue
+                texto += texto + "\r\n\r\n"
                 textoDescricao += texto
         else:
-            textoDescricao = descricaoElemento.find_element(By.TAG_NAME, "span").text
-        livro['descricao'] = textoDescricao
-        livro['']
+            textoDescricao = (
+                descricaoElemento.find_element(
+                    By.ID, "bookDescription_feature_div"
+                ).text.strip()
+                or ""
+            )
+
+        livro["descricao"] = textoDescricao
+        livro["caminhoImagem"] = self.__driver.find_element(
+            By.ID, "landingImage"
+        ).get_attribute("src")
+
+        return livro
+
+    def coletarImagem(self, livro: dict) -> str:
+        if not isinstance(livro, dict):
+            raise TypeError(
+                "O argumento passado no parâmetro precisa ser um dicionário! Tente Novamente"
+            )
+
+        requisicao = get(livro["caminhoImagem"])
+        if requisicao.status_code == 200:
+            quantidade = 32
+            conjuntoCaracteres = ascii_letters + digits
+            if not path.exists("imagens"):
+                mkdir("./imagens")
+
+            nomeDiretorio = "./imagens"
+            nomeArquivo = gerarStringRandomica(conjuntoCaracteres, quantidade)
+            extensao = livro["caminhoImagem"].split(".")[-1].strip()
+            caminhoImagem = f"{nomeDiretorio}/{nomeArquivo}.{extensao}"
+
+            with open(caminhoImagem, "wb") as arquivo:
+                arquivo.write(requisicao.content)
+            return caminhoImagem
+        else:
+            raise ValueError("Aconteceu alguma coisa de errado. Tente Novamente!")
+        
+    def desligarBot(self) -> None:
+        self.__driver.quit()
 
 if __name__ == "__main__":
-    bot = Bot("romance", 20)
+    bot = Bot("romance")
     bot.navegarPorCategoria()
     bot.acessarTodosResultados()
     bot.acessarLivro(1)
     livro = bot.coletarInformacoes()
+    livro["caminhoImagem"] = bot.coletarImagem(livro)
+
+    pprint(livro)
     print("Deu tudo certo")
-    # bot.retornarInicio()
+    bot.retornarInicio()

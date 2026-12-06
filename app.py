@@ -1,6 +1,5 @@
 import src.utils as utils
 
-
 def app():
     controle = True
     escolha = None

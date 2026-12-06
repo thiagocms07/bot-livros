@@ -2,7 +2,7 @@ import subprocess
 from platform import system
 from colorama import init, deinit
 from colorama.ansi import Fore, Style
-
+from random import choice
 
 def exibirAlternativas(*alternativas: str) -> None:
     if len(alternativas) == 0 or len(alternativas) == 1:
@@ -27,3 +27,9 @@ def exibirAlternativas(*alternativas: str) -> None:
 def limparTerminal() -> None:
     comando = "cls" if system().lower() == "windows" else "clear"
     subprocess.run(comando, shell=True)
+
+def gerarStringRandomica(caracteres: str, quantidade: int) -> str:
+    stringRandomica = ""
+    for _ in range(quantidade):
+        stringRandomica += choice(caracteres)
+    return stringRandomica

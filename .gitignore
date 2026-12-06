@@ -2,3 +2,5 @@
 /.vscode/
 *.log
 *.pyc
+/imagens/
+/src/__pycache__/
