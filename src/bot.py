@@ -5,7 +5,6 @@ from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from os import getcwd, mkdir, path
 from time import sleep
-from pprint import pprint
 from requests import get
 from string import digits, ascii_letters
 from .utils import gerarStringRandomica
@@ -209,7 +208,4 @@ if __name__ == "__main__":
     bot.acessarLivro(1)
     livro = bot.coletarInformacoes()
     livro["caminhoImagem"] = bot.coletarImagem(livro)
-
-    pprint(livro)
     print("Deu tudo certo")
-    bot.retornarInicio()
