@@ -7,13 +7,13 @@ from os import getcwd, mkdir, path
 from time import sleep
 from requests import get
 from string import digits, ascii_letters
-from .utils import gerarStringRandomica
+from .utils import gerarStringRandomica, downloadImagem
 
-
-class Bot:
+class Automacao:
     __instante = None
     __tempoEspera = 7
     __url = "https://www.amazon.com.br/amz-books/store"
+    __diretorioImagens = "imagens"
 
     def __new__(cls, *args, **kargs):
         if cls.__instante is None:
@@ -25,9 +25,12 @@ class Bot:
             return
 
         self.categoria = categoria
-        self.ligarBot()
+        self.iniciarAutomacao()
 
-    def ligarBot(self) -> None:
+    def iniciarAutomacao(self) -> None:
+        if hasattr(self, "__driver"):
+            return
+        
         opcoes = ["--start-maximized", "--lang=pt-BR", "--incognito"]
         self.__driver: Chrome = self.__configurarDriver(*opcoes)
         self.__driver.get(self.__url)
@@ -173,39 +176,35 @@ class Bot:
 
         return livro
 
-    def coletarImagem(self, livro: dict) -> str:
-        if not isinstance(livro, dict):
+    def coletarImagem(self, caminhoImagem: str) -> str:
+        if not isinstance(caminhoImagem, str):
             raise TypeError(
-                "O argumento passado no parâmetro precisa ser um dicionário! Tente Novamente"
+                "O argumento passado no parâmetro precisa ser uma string! Tente Novamente"
             )
 
-        requisicao = get(livro["caminhoImagem"])
+        requisicao = get(caminhoImagem)
         if requisicao.status_code == 200:
             quantidade = 32
-            conjuntoCaracteres = ascii_letters + digits
-            if not path.exists("imagens"):
-                mkdir("./imagens")
-
-            nomeDiretorio = "./imagens"
-            nomeArquivo = gerarStringRandomica(conjuntoCaracteres, quantidade)
-            extensao = livro["caminhoImagem"].split(".")[-1].strip()
-            caminhoImagem = f"{nomeDiretorio}/{nomeArquivo}.{extensao}"
-
-            with open(caminhoImagem, "wb") as arquivo:
-                arquivo.write(requisicao.content)
-            return caminhoImagem
+            caracteres = ascii_letters + digits
+            nomeArquivo = gerarStringRandomica(caracteres, quantidade)
+            extensaoArquivo = caminhoImagem.split(".")[-1].strip()
+            if not path.exists(self.__diretorioImagens):
+                mkdir(f"./{self.__diretorioImagens}")
+            return downloadImagem(
+                requisicao, self.__diretorioImagens, nomeArquivo, extensaoArquivo
+            )
         else:
             raise ValueError("Aconteceu alguma coisa de errado. Tente Novamente!")
 
-    def desligarBot(self) -> None:
+    def pararAutomacao(self) -> None:
         self.__driver.close()
 
 
 if __name__ == "__main__":
-    bot = Bot("romance")
-    bot.navegarPorCategoria()
-    bot.acessarTodosResultados()
-    bot.acessarLivro(1)
-    livro = bot.coletarInformacoes()
-    livro["caminhoImagem"] = bot.coletarImagem(livro)
+    automacao = Automacao("romance")
+    automacao.navegarPorCategoria()
+    automacao.acessarTodosResultados()
+    automacao.acessarLivro(1)
+    livro = automacao.coletarInformacoes()
+    livro["caminhoImagem"] = automacao.coletarImagem(livro)
     print("Deu tudo certo")
