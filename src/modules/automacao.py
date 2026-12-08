@@ -28,9 +28,6 @@ class Automacao:
         self.iniciarAutomacao()
 
     def iniciarAutomacao(self) -> None:
-        if hasattr(self, "__driver"):
-            return
-        
         opcoes = ["--start-maximized", "--lang=pt-BR", "--incognito"]
         self.__driver: Chrome = self.__configurarDriver(*opcoes)
         self.__driver.get(self.__url)
@@ -198,6 +195,7 @@ class Automacao:
 
     def pararAutomacao(self) -> None:
         self.__driver.close()
+
 
 if __name__ == "__main__":
     automacao = Automacao("romance")
