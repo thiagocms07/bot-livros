@@ -199,7 +199,6 @@ class Automacao:
     def pararAutomacao(self) -> None:
         self.__driver.close()
 
-
 if __name__ == "__main__":
     automacao = Automacao("romance")
     automacao.navegarPorCategoria()
