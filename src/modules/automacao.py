@@ -8,6 +8,7 @@ from time import sleep
 from requests import get
 from string import digits, ascii_letters
 from .utils import gerarStringRandomica, downloadImagem
+from .livro import Livro
 
 class Automacao:
     __instante = None
@@ -131,19 +132,12 @@ class Automacao:
         botaoElemento.click()
         sleep(self.__tempoEspera)
 
-    def coletarInformacoes(self) -> dict:
-        livro = {
-            "titulo": "",
-            "autor": "",
-            "descricao": "",
-            "detalhes": {},
-            "caminhoImagem": "",
-        }
+    def coletarInformacoes(self, livro: Livro) -> None:
         textoDescricao = ""
 
-        livro["titulo"] = self.__driver.find_element(By.ID, "productTitle").text.strip()
+        livro.titulo = self.__driver.find_element(By.ID, "productTitle").text.strip()
         autorElemento = self.__driver.find_element(By.CLASS_NAME, "author.notFaded")
-        livro["autor"] = autorElemento.find_element(By.TAG_NAME, "a").text.strip()
+        livro.autor = autorElemento.find_element(By.TAG_NAME, "a").text.strip()
         descricaoElemento = self.__driver.find_element(
             By.ID, "bookDescription_feature_div"
         )
@@ -152,7 +146,7 @@ class Automacao:
             for paragrafoElemento in descricaoSubelementos:
                 texto = paragrafoElemento.text.strip()
                 if "a-text-bold" in paragrafoElemento.get_attribute("class"):
-                    livro["sinopse"] = texto
+                    livro.sinopse = texto
                     continue
                 if "Leia mais" in texto:
                     continue
@@ -166,12 +160,10 @@ class Automacao:
                 or ""
             )
 
-        livro["descricao"] = textoDescricao
-        livro["caminhoImagem"] = self.__driver.find_element(
+        livro.descricao = textoDescricao
+        livro.caminhoImagem = self.__driver.find_element(
             By.ID, "landingImage"
         ).get_attribute("src")
-
-        return livro
 
     def coletarImagem(self, caminhoImagem: str) -> str:
         if not isinstance(caminhoImagem, str):
@@ -196,12 +188,3 @@ class Automacao:
     def pararAutomacao(self) -> None:
         self.__driver.close()
 
-
-if __name__ == "__main__":
-    automacao = Automacao("romance")
-    automacao.navegarPorCategoria()
-    automacao.acessarTodosResultados()
-    automacao.acessarLivro(1)
-    livro = automacao.coletarInformacoes()
-    livro["caminhoImagem"] = automacao.coletarImagem(livro)
-    print("Deu tudo certo")
