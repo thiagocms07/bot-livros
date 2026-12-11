@@ -6,10 +6,10 @@ import re
 
 def app() -> None:
     def validarEscolha(entrada: str, *opcoes: str):
-        if entrada == '': 
-            raise ValueError('Precisamos de alguma uma opção válida.')
+        if entrada == "":
+            raise ValueError("Precisamos de alguma uma opção válida.")
         if not isinstance(opcoes, tuple) and len(opcoes) < 1:
-            raise ValueError('O valor não deve ser negativo ou menor que um (1).')
+            raise ValueError("O valor não deve ser negativo ou menor que um (1).")
 
         return any(
             [
@@ -18,6 +18,7 @@ def app() -> None:
             ]
         )
 
+    automacao = None
     controle = True
     tentativas = 2
     escolha = ""
@@ -35,10 +36,10 @@ def app() -> None:
     limparOpcoes()
     while controle:
         try:
+            limparOpcoes()
             mostrarOpcoes(*opcoes)
             escolha = input("Digite o número da opção desejada: ").strip()
             escolhaFiltrada = re.sub(r"\D", "", escolha)
-
             if validarEscolha(escolhaFiltrada, *opcoes):
                 for _ in map(lambda x: str(x), range(tentativas)):
                     escolha = input("Digite o número da opção desejada: ").strip()
@@ -51,7 +52,38 @@ def app() -> None:
             escolhaFiltrada = int(escolhaFiltrada)
             match escolhaFiltrada:
                 case 0:
-                    pass
+                    quantidade = int(input("Digite a quantidade de livros: ").strip())
+                    categoria = input("Digite a categoria do livro: ").strip().lower()
+                    automacao = Automacao(categoria)
+                    livros = {}
+
+                    automacao.navegarPorCategoria()
+                    automacao.acessarTodosResultados()
+                    quantidadeLivros = automacao.contarQuantosLivros()
+                    for indice in range(quantidade):
+                        if indice == quantidadeLivros:
+                            automacao.acessarProximaSecao()
+                        automacao.acessarLivro(indice)
+                        livro = automacao.coletarInformacoes()
+                        livros[livro["titulo"]] = livro.copy()
+                        livros[livro["titulo"]]["indice"] = indice
+                        livros[livro["titulo"]]["horário"] = str(
+                            datetime.now(timezone("America/Sao_Paulo"))
+                            .time()
+                            .strftime("%H:%M")
+                        )
+                        del livro
+                        automacao.retornarPaginaAnterior()
+                    colecao = {}
+                    colecao["codigo"] = gerarStringRandomica("1234567890", 8)
+                    colecao["livros"] = livros.copy()
+                    colecao["data"] = str(
+                        datetime.now(timezone("America/Sao_Paulo"))
+                        .today()
+                        .strftime("%d-%m-%Y")
+                    )
+                    del livros
+                    automacao.pararAutomacao()
                 case 1:
                     pass
                 case 2:
