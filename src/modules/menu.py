@@ -13,7 +13,7 @@ def mostrarOpcoes(*opcoes: str) -> None:
 
     init()
     for indice, opcao in opcoesFiltradas:
-        print(modeloOpcao.format(Fore.GREEN + str(indice) + Style.RESET_ALL, opcao))
+        print(modeloOpcao.format(Fore.GREEN + str(indice) + Style.RESET_ALL, opcao.strip()))
     deinit()
 
 def limparOpcoes() -> None:
